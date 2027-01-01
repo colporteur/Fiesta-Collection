@@ -25,8 +25,10 @@ export default function Login () {
     const { error } = await supabase.auth.verifyOtp({
       email: address, token: code.replace(/\D/g, ''), type: 'email'
     })
+    // Start fresh so the whole app picks up the new sign-in.
+    if (!error) { window.location.replace('/'); return }
     setBusy(false)
-    if (error) setErr("That code didn't work. Check the newest email, or send a new code.")
+    setErr("That code didn't work. Check the newest email, or send a new code.")
   }
 
   return (

@@ -17,8 +17,7 @@ export default function App () {
     let unsub
     supabase.auth.getSession().then(({ data }) => {
       setSession(data.session)
-      setLoading(false)
-    })
+    }).catch(console.error).finally(() => setLoading(false))
     const { data } = supabase.auth.onAuthStateChange((_evt, s) => setSession(s))
     unsub = data.subscription
     return () => unsub?.unsubscribe()

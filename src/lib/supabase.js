@@ -1,20 +1,18 @@
-import { createClient } from '@supabase/supabase-js'
+// The one database client every page shares.
+//
+// The name is historical: the app moved from Supabase to Neon in January 2027.
+// Neon's Supabase-compatible client gives the same `.from()` queries and
+// `.auth` methods, so the pages did not have to change.
+import { createClient } from '@neon/neon-js/supabase'
 
-// These are read from env vars at build time. See .env.example.
-// Vite only exposes vars that start with VITE_.
-const url = import.meta.env.VITE_SUPABASE_URL
-const anon = import.meta.env.VITE_SUPABASE_ANON_KEY
+// Safe to ship to the browser: both addresses are useless without a sign-in.
+const DATA_API_URL =
+  import.meta.env.VITE_NEON_DATA_API_URL ||
+  'https://ep-green-cloud-ad7v52pp.apirest.c-2.us-east-1.aws.neon.tech/neondb/rest/v1'
 
-if (!url || !anon) {
-  // Don't throw — we want the UI to render a helpful message.
-  console.warn(
-    '[fiesta] Missing VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY. ' +
-      'Copy .env.example to .env and fill in your Supabase project credentials.'
-  )
-}
-
-export const supabase = createClient(url || 'http://invalid', anon || 'invalid', {
-  auth: { persistSession: true, autoRefreshToken: true }
+// Sign-in goes through this site's own address (see the rewrite in
+// vercel.json) so that phones treat its cookie as belonging to this site.
+export const supabase = createClient({
+  auth: { url: `${window.location.origin}/neon-auth` },
+  dataApi: { url: DATA_API_URL }
 })
-
-export const supabaseConfigured = Boolean(url && anon)

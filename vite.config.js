@@ -2,9 +2,7 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 
-// IMPORTANT: set VITE_BASE_PATH to '/<your-repo-name>/' when deploying to
-// project-level GitHub Pages (e.g. '/fiestaware-tracker/').
-// For a user.github.io root site, leave it as '/'.
+// Served from the top of its own address on Vercel.
 const base = process.env.VITE_BASE_PATH || '/'
 
 export default defineConfig({
@@ -30,17 +28,7 @@ export default defineConfig({
         ]
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,ico}'],
-        runtimeCaching: [
-          {
-            urlPattern: /^https:\/\/.*\.supabase\.co\/storage\/.*/i,
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'supabase-photos',
-              expiration: { maxEntries: 500, maxAgeSeconds: 60 * 60 * 24 * 30 }
-            }
-          }
-        ]
+        globPatterns: ['**/*.{js,css,html,svg,png,ico}']
       }
     })
   ]

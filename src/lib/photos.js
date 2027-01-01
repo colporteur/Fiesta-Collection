@@ -1,6 +1,7 @@
 import { supabase } from './supabase'
 
-const BUCKET = 'photos'
+// Photos live in the `photos` table as text. They are already shrunk to a few
+// hundred KB, so this needs no separate file storage.
 
 // Resize + compress an image file to a reasonable size before uploading.
 // Long-edge 1600px, JPEG quality 0.82 — good enough for thumbnails and detail views.
@@ -23,35 +24,49 @@ export async function compressImage (file, { maxEdge = 1600, quality = 0.82 } = 
   return blob
 }
 
+function toBase64 (blob) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader()
+    r.onload = () => resolve(String(r.result).split(',')[1])
+    r.onerror = () => reject(r.error)
+    r.readAsDataURL(blob)
+  })
+}
+
 export async function uploadPhoto (file) {
   const blob = await compressImage(file)
-  const ext = 'jpg'
-  const name = `${crypto.randomUUID()}.${ext}`
-  const path = `collection/${name}`
-  const { error } = await supabase.storage.from(BUCKET).upload(path, blob, {
-    contentType: 'image/jpeg',
-    upsert: false
-  })
+  const path = `collection/${crypto.randomUUID()}.jpg`
+  const { error } = await supabase
+    .from('photos')
+    .insert({ path, content_type: 'image/jpeg', data: await toBase64(blob) })
   if (error) throw error
   return path
 }
 
-export function publicUrlForPath (path) {
-  if (!path) return null
-  // Bucket is private; we use signed URLs. But signed URLs expire, so we
-  // generate them on demand in a component. This is a placeholder for
-  // places that want a stable-ish URL.
-  return path
-}
+// Photos never change once saved, so each one is fetched once per visit.
+const loaded = new Map()
 
-export async function signedUrl (path, { expires = 60 * 60 } = {}) {
-  if (!path) return null
-  const { data, error } = await supabase.storage.from(BUCKET).createSignedUrl(path, expires)
-  if (error) { console.error(error); return null }
-  return data?.signedUrl || null
+// Returns an address the page can show. (The name is from the Supabase days.)
+export function signedUrl (path) {
+  if (!path) return Promise.resolve(null)
+  if (!loaded.has(path)) {
+    loaded.set(path, (async () => {
+      const { data, error } = await supabase
+        .from('photos').select('content_type, data').eq('path', path).maybeSingle()
+      if (error || !data) {
+        if (error) console.error(error)
+        loaded.delete(path)
+        return null
+      }
+      return `data:${data.content_type};base64,${data.data}`
+    })())
+  }
+  return loaded.get(path)
 }
 
 export async function deletePhoto (path) {
   if (!path) return
-  await supabase.storage.from(BUCKET).remove([path])
+  loaded.delete(path)
+  const { error } = await supabase.from('photos').delete().eq('path', path)
+  if (error) throw error
 }

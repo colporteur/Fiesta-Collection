@@ -10,8 +10,8 @@ const DATA_API_URL =
   import.meta.env.VITE_NEON_DATA_API_URL ||
   'https://ep-green-cloud-ad7v52pp.apirest.c-2.us-east-1.aws.neon.tech/neondb/rest/v1'
 
-// Sign-in goes through this site's own address (see the rewrite in
-// vercel.json) so that phones treat its cookie as belonging to this site.
+// Sign-in goes through this site's own address (see api/neon-auth.ts)
+// so that phones treat its cookie as belonging to this site.
 export const supabase = createClient({
   auth: { url: `${window.location.origin}/neon-auth` },
   dataApi: { url: DATA_API_URL }

@@ -3,8 +3,11 @@
   "rewrites": [
     {
       "source": "/neon-auth/:path*",
-      "destination": "https://ep-green-cloud-ad7v52pp.neonauth.c-2.us-east-1.aws.neon.tech/neondb/auth/:path*"
+      "destination": "/api/neon-auth?neonPath=:path*"
     },
-    { "source": "/((?!neon-auth/).*)", "destination": "/index.html" }
+    {
+      "source": "/((?!api/|neon-auth/).*)",
+      "destination": "/index.html"
+    }
   ]
 }

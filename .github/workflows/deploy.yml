@@ -1,8 +1,11 @@
-name: Deploy to GitHub Pages
+# Fiestaware Tracker runs on Vercel now (fiesta-collection.vercel.app).
+# This only keeps the old GitHub Pages address forwarding people there.
+name: Forward the old address
 
 on:
   push:
     branches: [main]
+    paths: ['github-pages/**', '.github/workflows/deploy.yml']
   workflow_dispatch:
 
 permissions:
@@ -15,39 +18,16 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
-        with:
-             node-version: '20'
-
-      - run: npm install
-
-      - name: Build
-        env:
-          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
-          VITE_BASE_PATH: ${{ vars.VITE_BASE_PATH || '/Fiesta-Collection/' }}
-        run: npm run build
-
-      - name: SPA fallback
-        run: cp dist/index.html dist/404.html
-
-      - uses: actions/configure-pages@v5
-
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: dist
-
   deploy:
-    needs: build
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: github-pages
       - id: deployment
         uses: actions/deploy-pages@v4
